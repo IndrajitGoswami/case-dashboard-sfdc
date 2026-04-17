@@ -1,4 +1,4 @@
-import { LightningElement, track } from 'lwc';
+import { LightningElement, api, track } from 'lwc';
 import { loadScript }              from 'lightning/platformResourceLoader';
 import { ShowToastEvent }          from 'lightning/platformShowToastEvent';
 import { NavigationMixin }         from 'lightning/navigation';
@@ -27,6 +27,9 @@ const AVATAR_COLORS = [
 ];
 
 export default class CaseDashboard extends NavigationMixin(LightningElement) {
+
+    // ─── Public Properties ────────────────────────────────────────────────────
+    @api title = 'Case Dashboard';
 
     // ─── State ────────────────────────────────────────────────────────────────
     @track cases          = [];

@@ -1,16 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FlexiPage xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Case Manager Dashboard — home page showing all cases, status chart, filters and quick actions.</description>
     <flexiPageRegions>
-        <componentInstances>
-            <componentName>c:caseDashboard</componentName>
-        </componentInstances>
-        <mode>General</mode>
-        <name>main</name>
+        <itemInstances>
+            <componentInstance>
+                <componentInstanceProperties>
+                    <name>title</name>
+                    <value>Case Dashboard</value>
+                </componentInstanceProperties>
+                <componentName>c:caseDashboard</componentName>
+                <identifier>c_caseDashboard</identifier>
+            </componentInstance>
+        </itemInstances>
+        <name>top</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <name>left</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <name>middle</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <name>right</name>
         <type>Region</type>
     </flexiPageRegions>
     <masterLabel>Case Dashboard Home</masterLabel>
     <template>
-        <name>lightning_cms_free_layout</name>
+        <name>home:desktopTemplateHeaderThreeColumns</name>
     </template>
     <type>HomePage</type>
 </FlexiPage>
