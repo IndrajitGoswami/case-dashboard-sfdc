@@ -1,0 +1,234 @@
+<template>
+    <!-- OVERLAY BACKDROP -->
+    <div class="panel-overlay" onclick={handleClose}></div>
+
+    <!-- SLIDE-IN PANEL -->
+    <div class="side-panel">
+
+        <!-- HEADER -->
+        <div class="panel-header">
+            <div class="panel-title-wrap">
+                <lightning-icon icon-name="utility:case" size="small" class="panel-icon"></lightning-icon>
+                <h2 class="panel-title">{panelTitle}</h2>
+            </div>
+            <lightning-button-icon
+                icon-name="utility:close"
+                variant="bare"
+                alternative-text="Close"
+                onclick={handleClose}>
+            </lightning-button-icon>
+        </div>
+
+        <!-- BODY -->
+        <div class="panel-body">
+            <template if:true={isLoading}>
+                <div class="panel-spinner">
+                    <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:false={isLoading}>
+                <!-- TABS -->
+                <div class="panel-tabs">
+                    <span class={summaryTabClass} data-tab="summary" onclick={handleTabClick}>Summary</span>
+                    <span class={accountTabClass} data-tab="account" onclick={handleTabClick}>Account Info</span>
+                    <span class={contactTabClass} data-tab="contact" onclick={handleTabClick}>Contact Details</span>
+                </div>
+
+                <!-- ══ SUMMARY TAB ══ -->
+                <template if:true={isSummaryTab}>
+                    <div class="info-grid">
+                        <div class="info-group">
+                            <span class="info-label">Case Number</span>
+                            <span class="info-value case-num">{caseDetail.caseNumber}</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="info-label">Status</span>
+                            <span class={statusBadgeClass}>{caseDetail.status}</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="info-label">Priority</span>
+                            <span class={priorityClass}>{caseDetail.priority}</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="info-label">Elapsed Time</span>
+                            <span class={elapsedClass}>{elapsedLabel}</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="info-label">Created</span>
+                            <lightning-formatted-date-time
+                                value={caseDetail.createdDate}
+                                year="numeric"
+                                month="short"
+                                day="2-digit">
+                            </lightning-formatted-date-time>
+                        </div>
+                        <div class="info-group">
+                            <span class="info-label">Assigned To</span>
+                            <span class="info-value">{caseDetail.ownerName}</span>
+                        </div>
+                    </div>
+
+                    <div class="info-group full-width">
+                        <span class="info-label">Subject</span>
+                        <span class="info-value">{caseDetail.subject}</span>
+                    </div>
+
+                    <div class="info-group full-width">
+                        <span class="info-label">Description</span>
+                        <p class="info-desc">{caseDetail.description}</p>
+                    </div>
+
+                    <div class="section-divider">
+                        <span class="section-title">Quick Actions</span>
+                    </div>
+                    <div class="action-grid">
+                        <lightning-button
+                            variant="destructive-text"
+                            label="🚨 Escalate"
+                            onclick={handleEscalate}>
+                        </lightning-button>
+                        <lightning-button
+                            variant="neutral"
+                            label="⬆️ Increase Priority"
+                            onclick={handleIncreasePriority}>
+                        </lightning-button>
+                        <lightning-button
+                            variant="neutral"
+                            label="🔄 Reassign"
+                            onclick={handleReassign}>
+                        </lightning-button>
+                        <lightning-button
+                            variant="neutral"
+                            label="📧 Email Assignee"
+                            onclick={handleEmailAssignee}>
+                        </lightning-button>
+                        <lightning-button
+                            variant="neutral"
+                            label="📅 Schedule Meeting"
+                            onclick={handleScheduleMeeting}>
+                        </lightning-button>
+                    </div>
+                </template>
+
+                <!-- ══ ACCOUNT TAB ══ -->
+                <template if:true={isAccountTab}>
+                    <template if:true={hasAccount}>
+                        <div class="account-banner">
+                            <lightning-icon icon-name="standard:account" size="medium"></lightning-icon>
+                            <div class="account-banner-info">
+                                <p class="account-name">{caseDetail.accountName}</p>
+                                <p class="account-industry">{caseDetail.accountIndustry}</p>
+                            </div>
+                        </div>
+
+                        <div class="info-grid">
+                            <div class="info-group">
+                                <span class="info-label">Phone</span>
+                                <lightning-formatted-phone
+                                    value={caseDetail.accountPhone}>
+                                </lightning-formatted-phone>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Website</span>
+                                <lightning-formatted-url
+                                    value={caseDetail.accountWebsite}
+                                    label={caseDetail.accountWebsite}
+                                    target="_blank">
+                                </lightning-formatted-url>
+                            </div>
+                        </div>
+
+                        <div class="section-divider">
+                            <span class="section-title">Open Cases for this Account</span>
+                        </div>
+
+                        <template if:true={loadingRelated}>
+                            <lightning-spinner size="small" alternative-text="Loading..."></lightning-spinner>
+                        </template>
+                        <template if:false={loadingRelated}>
+                            <template for:each={relatedCases} for:item="rc">
+                                <div key={rc.id} class="related-case-row">
+                                    <a class="case-link" data-id={rc.id} onclick={handleOpenRecord}>{rc.caseNumber}</a>
+                                    <span class="related-subject">{rc.subject}</span>
+                                    <span class={rc.statusBadgeClass}>{rc.status}</span>
+                                </div>
+                            </template>
+                            <template if:true={noRelatedCases}>
+                                <p class="no-data">No other open cases for this account.</p>
+                            </template>
+                        </template>
+
+                        <div class="section-divider"></div>
+                        <lightning-button
+                            variant="neutral"
+                            label="View Account"
+                            onclick={handleViewAccount}>
+                        </lightning-button>
+                    </template>
+                    <template if:false={hasAccount}>
+                        <div class="empty-state">
+                            <lightning-icon icon-name="utility:company" size="medium"></lightning-icon>
+                            <p>No account linked to this case.</p>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- ══ CONTACT TAB ══ -->
+                <template if:true={isContactTab}>
+                    <template if:true={hasContact}>
+                        <div class="contact-banner">
+                            <div class="contact-avatar">{contactInitials}</div>
+                            <div>
+                                <p class="contact-name">{caseDetail.contactName}</p>
+                                <p class="contact-title">{caseDetail.contactTitle}</p>
+                            </div>
+                        </div>
+
+                        <div class="info-grid">
+                            <div class="info-group">
+                                <span class="info-label">Email</span>
+                                <lightning-formatted-email
+                                    value={caseDetail.contactEmail}>
+                                </lightning-formatted-email>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Phone</span>
+                                <lightning-formatted-phone
+                                    value={caseDetail.contactPhone}>
+                                </lightning-formatted-phone>
+                            </div>
+                        </div>
+
+                        <div class="section-divider">
+                            <span class="section-title">Contact Actions</span>
+                        </div>
+                        <div class="action-grid">
+                            <lightning-button
+                                variant="brand"
+                                label="📧 Send Email"
+                                onclick={handleEmailAssignee}>
+                            </lightning-button>
+                            <lightning-button
+                                variant="neutral"
+                                label="📅 Schedule Meeting"
+                                onclick={handleScheduleMeeting}>
+                            </lightning-button>
+                            <lightning-button
+                                variant="neutral"
+                                label="View Contact"
+                                onclick={handleViewContact}>
+                            </lightning-button>
+                        </div>
+                    </template>
+                    <template if:false={hasContact}>
+                        <div class="empty-state">
+                            <lightning-icon icon-name="utility:contact" size="medium"></lightning-icon>
+                            <p>No contact linked to this case.</p>
+                        </div>
+                    </template>
+                </template>
+            </template>
+        </div>
+    </div>
+</template>

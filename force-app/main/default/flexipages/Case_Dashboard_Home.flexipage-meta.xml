@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexiPage xmlns="http://soap.sforce.com/2006/04/metadata">
+    <flexiPageRegions>
+        <componentInstances>
+            <componentName>c:caseDashboard</componentName>
+        </componentInstances>
+        <mode>General</mode>
+        <name>main</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <masterLabel>Case Dashboard Home</masterLabel>
+    <template>
+        <name>lightning_cms_free_layout</name>
+    </template>
+    <type>HomePage</type>
+</FlexiPage>

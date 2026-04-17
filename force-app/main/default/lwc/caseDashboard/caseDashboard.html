@@ -1,0 +1,238 @@
+<template>
+    <div class="dashboard-wrap">
+
+        <!-- PAGE HEADER -->
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Case Dashboard</h1>
+                <p class="breadcrumb">Home &rsaquo; Case Dashboard</p>
+            </div>
+            <lightning-button variant="brand" label="+ New Case" onclick={handleNewCase}></lightning-button>
+        </div>
+
+        <!-- STATS ROW -->
+        <div class="stats-row">
+            <template for:each={statsCards} for:item="card">
+                <div key={card.key} class={card.cardClass}>
+                    <p class="stat-label">{card.label}</p>
+                    <p class="stat-value">{card.value}</p>
+                    <p class="stat-sub">{card.sub}</p>
+                </div>
+            </template>
+        </div>
+
+        <!-- MID ROW: CHART + FILTERS -->
+        <div class="mid-row">
+
+            <!-- DOUGHNUT CHART -->
+            <div class="chart-card">
+                <h3 class="card-title">Case Status Overview</h3>
+                <p class="card-sub">Distribution of all cases by status</p>
+                <div class="chart-wrapper">
+                    <canvas class="donut-canvas"></canvas>
+                </div>
+                <div class="legend">
+                    <template for:each={chartLegend} for:item="leg">
+                        <div key={leg.label} class="legend-item">
+                            <span class="legend-dot" style={leg.dotStyle}></span>
+                            <span>{leg.label}</span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- FILTER PANEL -->
+            <div class="filter-card">
+                <h3 class="card-title">Filter Cases</h3>
+                <div class="filter-row">
+                    <div class="filter-search">
+                        <lightning-input
+                            type="search"
+                            label="Search"
+                            variant="label-hidden"
+                            placeholder="Search case number or subject..."
+                            value={searchTerm}
+                            onchange={handleSearch}>
+                        </lightning-input>
+                    </div>
+                    <div class="filter-select">
+                        <lightning-combobox
+                            label="Status"
+                            variant="label-hidden"
+                            placeholder="All Statuses"
+                            value={statusFilter}
+                            options={statusOptions}
+                            onchange={handleStatusFilter}>
+                        </lightning-combobox>
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <div class="filter-select">
+                        <lightning-combobox
+                            label="Priority"
+                            variant="label-hidden"
+                            placeholder="All Priorities"
+                            value={priorityFilter}
+                            options={priorityOptions}
+                            onchange={handlePriorityFilter}>
+                        </lightning-combobox>
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <lightning-button
+                        variant="brand"
+                        label="Apply Filters"
+                        onclick={handleApplyFilters}>
+                    </lightning-button>
+                    <lightning-button
+                        variant="neutral"
+                        label="Clear"
+                        onclick={handleClearFilters}>
+                    </lightning-button>
+                </div>
+
+                <div class="quick-filter-section">
+                    <p class="section-label">Quick Filters</p>
+                    <div class="chip-row">
+                        <span class="chip chip-red"   onclick={qfEscalated}>&#128308; Escalated</span>
+                        <span class="chip chip-blue"  onclick={qfMine}>&#128204; Assigned to Me</span>
+                        <span class="chip chip-orange" onclick={qfOverdue}>&#9200; Overdue (&gt;3d)</span>
+                        <span class="chip chip-green" onclick={qfClosed}>&#9989; Closed</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CASES TABLE -->
+        <div class="table-card">
+            <div class="table-card-header">
+                <div class="table-title-group">
+                    <span class="table-title">All Cases</span>
+                    <span class="result-count">{totalCount} results</span>
+                </div>
+            </div>
+
+            <template if:true={isLoading}>
+                <div class="spinner-wrap">
+                    <lightning-spinner alternative-text="Loading cases..." size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:false={isLoading}>
+                <template if:true={hasError}>
+                    <div class="error-msg">
+                        <lightning-icon icon-name="utility:error" size="small" variant="error"></lightning-icon>
+                        <span>&nbsp;{errorMessage}</span>
+                    </div>
+                </template>
+
+                <template if:false={hasError}>
+                    <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_fixed-layout case-table">
+                        <thead>
+                            <tr class="slds-line-height_reset">
+                                <th class="col-case-num">Case #</th>
+                                <th class="col-subject">Subject</th>
+                                <th class="col-assigned">Assigned To</th>
+                                <th class="col-priority">Priority</th>
+                                <th class="col-elapsed">Elapsed</th>
+                                <th class="col-status">Status</th>
+                                <th class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={filteredCases} for:item="rec">
+                                <tr key={rec.id} class="slds-hint-parent">
+                                    <td>
+                                        <a class="case-link"
+                                           data-id={rec.id}
+                                           onclick={handleOpenRecord}>
+                                            {rec.caseNumber}
+                                        </a>
+                                    </td>
+                                    <td class="subject-cell">{rec.subject}</td>
+                                    <td>
+                                        <div class="assignee-cell">
+                                            <span class="avatar" style={rec.avatarStyle}>{rec.initials}</span>
+                                            <span>{rec.ownerName}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class={rec.priorityClass}>{rec.priority}</span>
+                                    </td>
+                                    <td>
+                                        <span class={rec.elapsedClass}>{rec.elapsedLabel}</span>
+                                    </td>
+                                    <td>
+                                        <span class={rec.statusBadgeClass}>{rec.status}</span>
+                                    </td>
+                                    <td>
+                                        <div class="row-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:preview"
+                                                title="Case Summary"
+                                                size="small"
+                                                variant="border-filled"
+                                                data-id={rec.id}
+                                                data-tab="summary"
+                                                onclick={handleOpenPanel}>
+                                            </lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:company"
+                                                title="Account Info"
+                                                size="small"
+                                                variant="border-filled"
+                                                data-id={rec.id}
+                                                data-tab="account"
+                                                onclick={handleOpenPanel}>
+                                            </lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:contact"
+                                                title="Contact Details"
+                                                size="small"
+                                                variant="border-filled"
+                                                data-id={rec.id}
+                                                data-tab="contact"
+                                                onclick={handleOpenPanel}>
+                                            </lightning-button-icon>
+                                            <lightning-button-menu
+                                                alternative-text="More Actions"
+                                                menu-alignment="right"
+                                                size="small"
+                                                data-id={rec.id}
+                                                onselect={handleRowAction}>
+                                                <lightning-menu-item value="escalate"  label="🚨 Escalate Case"></lightning-menu-item>
+                                                <lightning-menu-item value="priority"  label="⬆️ Increase Priority"></lightning-menu-item>
+                                                <lightning-menu-item value="reassign"  label="🔄 Reassign"></lightning-menu-item>
+                                                <lightning-menu-divider></lightning-menu-divider>
+                                                <lightning-menu-item value="email"     label="📧 Email Assignee"></lightning-menu-item>
+                                                <lightning-menu-item value="meeting"   label="📅 Schedule Meeting"></lightning-menu-item>
+                                            </lightning-button-menu>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+
+                    <template if:true={isEmpty}>
+                        <div class="empty-state">
+                            <lightning-icon icon-name="utility:search" size="medium"></lightning-icon>
+                            <p>No cases found matching your filters.</p>
+                        </div>
+                    </template>
+                </template>
+            </template>
+        </div>
+
+        <!-- DETAIL SIDE PANEL -->
+        <template if:true={showPanel}>
+            <c-case-detail-panel
+                case-id={selectedCaseId}
+                active-tab={activeTab}
+                onclose={handleClosePanel}
+                onrefresh={loadData}>
+            </c-case-detail-panel>
+        </template>
+
+    </div>
+</template>
